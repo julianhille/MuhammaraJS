@@ -1059,6 +1059,18 @@ describe("Recipe bookmark", function () {
   });
 
   it("keeps the outline pass out of the metadata of PDF/A files", function () {
+    /**
+     * Converts a YYYYMMDDHHmmss digit string to epoch seconds.
+     * @param {string} digits At least 14 digits.
+     * @returns {number} Seconds, reading the fields as UTC.
+     */
+    function toEpochSeconds(digits) {
+      var d = digits.match(/\d\d/g);
+      return (
+        Date.UTC(+digits.slice(0, 4), +d[2] - 1, +d[3], +d[4], +d[5], +d[6]) /
+        1000
+      );
+    }
     var iccProfile = readFileSync(
       new URL(
         "../../../native-with-source/tests/TestMaterials/icc/sRGB-v2-micro.icc",
@@ -1071,8 +1083,9 @@ describe("Recipe bookmark", function () {
       var bytes = recipe.endPDF();
       assert.deepEqual(readOutline(bytes).children, [item("One", 1)]);
       var text = Buffer.from(bytes).toString("latin1");
-      // one XMP packet, with the date the Info dictionary of the pass over
-      // the finished file still has, if the level has an Info dictionary
+      // one XMP packet, with (within a few seconds, as the pass stamps its
+      // own clock read) the date the Info dictionary of the finished file
+      // has, if the level has an Info dictionary
       var xmp = [...text.matchAll(/<xmp:ModifyDate>([^<]*)</g)].map(
         (match) => match[1],
       );
@@ -1082,7 +1095,11 @@ describe("Recipe bookmark", function () {
       );
       assert.equal(infos.length, level === Recipe.PdfA.A4 ? 0 : 2);
       infos.forEach((date) =>
-        assert.equal(xmp[0].replace(/\D/g, "").slice(0, 14), date),
+        assert.ok(
+          Math.abs(
+            toEpochSeconds(xmp[0].replace(/\D/g, "")) - toEpochSeconds(date),
+          ) <= 5,
+        ),
       );
     });
   });
