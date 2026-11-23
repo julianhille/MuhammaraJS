@@ -4,6 +4,10 @@ All notable changes to `@muhammara/wasm` are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Add Recipe `bookmark()` for PDF bookmarks (the document outline) with nesting, open or closed state, position and zoom, and Unicode titles [#985](https://github.com/julianhille/MuhammaraJS/issues/985)
+
 ### Fixed
 
 - Speed up text measurement and layout: seeks inside the font's 256 KiB read
