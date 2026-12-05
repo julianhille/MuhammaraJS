@@ -1,6 +1,23 @@
 const fs = require("fs");
 const path = require("path");
-const Recipe = require("@muhammara/native-with-source").Recipe;
+const { expect } = require("chai");
+const muhammara = require("@muhammara/native-with-source");
+const Recipe = muhammara.Recipe;
+
+/**
+ * Count the open descriptors of this process that point at a file.
+ * @param {string} file - The file path.
+ * @returns {number} The number of open descriptors.
+ */
+function countOpenDescriptors(file) {
+  return fs.readdirSync("/proc/self/fd").filter((fd) => {
+    try {
+      return fs.readlinkSync(`/proc/self/fd/${fd}`) === file;
+    } catch (_) {
+      return false;
+    }
+  }).length;
+}
 
 describe("Modify in Place", () => {
   it("Add something to an existing pdf and overwrite it.", (done) => {
@@ -42,4 +59,32 @@ describe("Modify in Place", () => {
         .endPDF(done);
     });
   });
+
+  (fs.existsSync("/proc/self/fd") ? it : it.skip)(
+    "releases the source file when a source without xref fails to open",
+    () => {
+      const fixture = fs.readFileSync(
+        path.join(__dirname, "../TestMaterials/recipe/AcroFormEdgeCases.pdf"),
+      );
+      const broken = path.join(__dirname, "../output/modify-no-xref.pdf");
+      fs.writeFileSync(
+        broken,
+        fixture.subarray(0, fixture.lastIndexOf("xref")),
+      );
+      const attempts = [
+        () =>
+          new Recipe(broken, path.join(__dirname, "../output/no-xref-out.pdf")),
+        () => new Recipe(broken),
+        () => muhammara.createReader(broken),
+        () => muhammara.createWriterToModify(broken),
+      ];
+      attempts.forEach((attempt) => {
+        for (let i = 0; i < 5; i++) {
+          expect(attempt).to.throw();
+        }
+      });
+      // no gc: the descriptors must be closed by the failure path itself
+      expect(countOpenDescriptors(path.resolve(broken))).to.equal(0);
+    },
+  );
 });

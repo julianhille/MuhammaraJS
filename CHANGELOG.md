@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Fixed
+
+- Close the source file at once when opening a malformed PDF fails in `createReader()`, `createWriterToModify()` or the `Recipe` constructor, instead of leaking one file descriptor per failed attempt until garbage collection [#1095](https://github.com/julianhille/MuhammaraJS/issues/1095)
+
 ## [7.3.0] - 2026-11-21
 
 ### Breaking Changes
