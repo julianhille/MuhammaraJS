@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Fixed
 
+- Close the source file at once when opening a malformed PDF fails in `createReader()`, `createWriterToModify()` or the `Recipe` constructor, instead of leaking one file descriptor per failed attempt until garbage collection [#1095](https://github.com/julianhille/MuhammaraJS/issues/1095)
 - Speed up text measurement and layout: seeks inside the font's 256 KiB read
   buffer no longer re-read the font file from disk
   [#1076](https://github.com/julianhille/MuhammaraJS/issues/1076)
