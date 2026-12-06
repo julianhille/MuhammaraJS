@@ -1465,15 +1465,15 @@ bool PDFWriterDriver::IsCatalogUpdateRequiredForModifiedFile(PDFParser *) {
 EStatusCode PDFWriterDriver::Setup(EStatusCode s) {
   // Deliver the header now, so a broken output stream fails at creation
   // rather than at the first 64 KiB boundary or end().
-  if (s == eSuccess && writeProxy_ && writeProxy_->Flush() != eSuccess) {
-    writer_.GetObjectsContext().Cleanup();
-    writer_.Reset();
+  if (s == eSuccess && writeProxy_ && writeProxy_->Flush() != eSuccess)
     s = eFailure;
-  }
   if (s == eSuccess) {
     writer_.GetDocumentContext().AddDocumentContextExtender(this);
     started_ = true;
   } else {
+    // Close the output and modified-source files a failed start left open
+    // rather than holding their descriptors until the object is collected.
+    writer_.Reset();
     if (writeProxy_)
       writeProxy_->Flush();
     delete writeProxy_;

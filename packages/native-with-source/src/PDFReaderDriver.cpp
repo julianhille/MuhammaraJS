@@ -242,7 +242,12 @@ PDFReaderDriver::StartPDFParsing(const std::string &path,
   mPDFReader->ResetParser();
   if (mPDFFile.OpenFile(path) != PDFHummus::eSuccess)
     return PDFHummus::eFailure;
-  return mPDFReader->StartPDFParsing(mPDFFile.GetInputStream(), options);
+  PDFHummus::EStatusCode status =
+      mPDFReader->StartPDFParsing(mPDFFile.GetInputStream(), options);
+  // A failed start must not hold the descriptor until the object is collected.
+  if (status != PDFHummus::eSuccess)
+    mPDFFile.CloseFile();
+  return status;
 }
 
 void PDFReaderDriver::SetFromOwnedParser(PDFParser *parser,
