@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   buffer no longer re-read the font file from disk
   [#1076](https://github.com/julianhille/MuhammaraJS/issues/1076)
 
+### Changed
+
+- Update the locked `tar` (pulled in by `@mapbox/node-pre-gyp`) from 7.5.22 to
+  7.5.24 for its security fix. Only this repository's lockfile changes;
+  installed packages resolve `tar` themselves. The remaining `tar` alerts are
+  fixed only in `tar` 8, which `@mapbox/node-pre-gyp` does not support yet
+  [#1099](https://github.com/julianhille/MuhammaraJS/issues/1099)
+
 ## [7.3.0] - 2026-11-21
 
 ### Breaking Changes
