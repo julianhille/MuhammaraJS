@@ -21,6 +21,27 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   installed packages resolve `tar` themselves. The remaining `tar` alerts are
   fixed only in `tar` 8, which `@mapbox/node-pre-gyp` does not support yet
   [#1099](https://github.com/julianhille/MuhammaraJS/issues/1099)
+- Update the test dependency `cross-spawn` from 7.0.6 to 7.1.2 for its
+  security fixes. Only the repository's tests use it; installed packages are
+  unaffected.
+  [#1104](https://github.com/julianhille/MuhammaraJS/issues/1104)
+- Update the documentation-build dependency `mkdocs-material` from 9.8.1 to
+  9.8.2. Only the repository's documentation site uses it; installed
+  packages are unaffected.
+  [#1104](https://github.com/julianhille/MuhammaraJS/issues/1104)
+- Update the test dependencies `@types/node` from 26.6.6 to 26.6.7,
+  `prettier` from 3.9.10 to 3.10.1, and `puppeteer-core` from 25.17.0 to
+  25.18.1. Only the repository's tests and tooling use them; installed
+  packages are unaffected.
+  [#1104](https://github.com/julianhille/MuhammaraJS/issues/1104)
+- Update the CI dependency `hendrikmuhs/ccache-action` from 1.2.24 to 1.2.26
+  in the native build cache action. Only the repository's CI uses it;
+  installed packages are unaffected.
+  [#1104](https://github.com/julianhille/MuhammaraJS/issues/1104)
+- Update the test and build dependency `@babel/plugin-transform-modules-commonjs`
+  from 7.29.7 to 8.1.2. Only the repository's tests and build use it;
+  installed packages are unaffected.
+  [#1104](https://github.com/julianhille/MuhammaraJS/issues/1104)
 
 ## [7.3.0] - 2026-11-21
 
