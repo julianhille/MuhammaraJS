@@ -4,6 +4,8 @@ All notable changes to `@muhammara/wasm` are documented in this file.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-07
+
 ### Added
 
 - Add Recipe `bookmark()` for PDF bookmarks (the document outline) with nesting, open or closed state, position and zoom, and Unicode titles of up to 16382 UTF-16 code units [#985](https://github.com/julianhille/MuhammaraJS/issues/985)
@@ -932,7 +934,8 @@ function or function signature mismatch` and later calls read freed
   runtime use, and Emscripten output is cached per build configuration [#568](https://github.com/julianhille/MuhammaraJS/issues/568)
   [#684](https://github.com/julianhille/MuhammaraJS/issues/684) [#690](https://github.com/julianhille/MuhammaraJS/issues/690) [#696](https://github.com/julianhille/MuhammaraJS/issues/696)
 
-[Unreleased]: https://github.com/julianhille/MuhammaraJS/compare/wasm-v1.3.0...HEAD
+[Unreleased]: https://github.com/julianhille/MuhammaraJS/compare/wasm-v1.4.0...HEAD
+[1.4.0]: https://github.com/julianhille/MuhammaraJS/compare/wasm-v1.3.0...wasm-v1.4.0
 [1.3.0]: https://github.com/julianhille/MuhammaraJS/compare/wasm-v1.2.4...wasm-v1.3.0
 [1.2.4]: https://github.com/julianhille/MuhammaraJS/compare/wasm-v1.2.3...wasm-v1.2.4
 [1.2.3]: https://github.com/julianhille/MuhammaraJS/compare/wasm-v1.2.2...wasm-v1.2.3

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+## [7.4.0] - 2026-12-07
+
 ### Added
 
 - Add Recipe `bookmark()` for PDF bookmarks (the document outline) with nesting, open or closed state, position and zoom, and Unicode titles of up to 16382 UTF-16 code units [#985](https://github.com/julianhille/MuhammaraJS/issues/985)
@@ -2280,7 +2282,8 @@ with the following changes.
 
 - Initial release
 
-[unreleased]: https://github.com/julianhille/MuhammaraJS/compare/native-v7.3.0...HEAD
+[unreleased]: https://github.com/julianhille/MuhammaraJS/compare/native-v7.4.0...HEAD
+[7.4.0]: https://github.com/julianhille/MuhammaraJS/compare/native-v7.3.0...native-v7.4.0
 [7.3.0]: https://github.com/julianhille/MuhammaraJS/compare/native-v7.2.4...native-v7.3.0
 [7.2.4]: https://github.com/julianhille/MuhammaraJS/compare/native-v7.2.3...native-v7.2.4
 [7.2.3]: https://github.com/julianhille/MuhammaraJS/compare/native-v7.2.2...native-v7.2.3
