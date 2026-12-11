@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   dictionary as in its XMP packet: the bookmark pass stamped the current time,
   which could be a second later and made PDF/A output invalid
   [#1113](https://github.com/julianhille/MuhammaraJS/issues/1113)
+- Keep the pages added with `appendPage()` when the same Recipe also uses `insertPage()` on native, and count `insertPage()` positions in the finished document as Wasm does, so a page can be inserted after an appended page [#1092](https://github.com/julianhille/MuhammaraJS/issues/1092)
 
 ## [7.4.0] - 2026-12-07
 
