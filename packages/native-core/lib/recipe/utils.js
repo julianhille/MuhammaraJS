@@ -44,28 +44,43 @@ function appendPDFPageFromPDFWithAnnotations(
 ) {
   const cpyCxt = pdfWriter.createPDFCopyingContext(sourcePDFPath);
   try {
-    const cpyCxtParser = cpyCxt.getSourceDocumentParser();
-    const pageDictionary = cpyCxtParser.parsePageDictionary(pageNumber);
-
-    if (!pageDictionary.exists(ANNOTATION_PREFIX)) {
-      cpyCxt.appendPDFPageFromPDF(pageNumber);
-    } else {
-      let reffedObjects;
-      pdfWriter.getEvents().once("OnPageWrite", (params) => {
-        params.pageDictionaryContext.writeKey(ANNOTATION_PREFIX);
-        reffedObjects = cpyCxt.copyDirectObjectWithDeepCopy(
-          pageDictionary.queryObject(ANNOTATION_PREFIX),
-        );
-      });
-
-      cpyCxt.appendPDFPageFromPDF(pageNumber);
-
-      if (reffedObjects && reffedObjects.length > 0) {
-        cpyCxt.copyNewObjectsForDirectObject(reffedObjects);
-      }
-    }
+    appendPageWithAnnotations(pdfWriter, cpyCxt, pageNumber);
   } finally {
     cpyCxt.end();
+  }
+}
+
+/**
+ * Append one page and its annotations through an open copying context.
+ *
+ * @param {any} pdfWriter - Hummus writer.
+ * @param {any} cpyCxt - A copying context of the source PDF.
+ * @param {number} pageNumber - The zero-based page index.
+ * @private
+ * @returns {void}
+ * @throws {Error} If the page does not exist or cannot be copied.
+ */
+function appendPageWithAnnotations(pdfWriter, cpyCxt, pageNumber) {
+  const pageDictionary = cpyCxt
+    .getSourceDocumentParser()
+    .parsePageDictionary(pageNumber);
+
+  if (!pageDictionary.exists(ANNOTATION_PREFIX)) {
+    cpyCxt.appendPDFPageFromPDF(pageNumber);
+    return;
+  }
+  let reffedObjects;
+  pdfWriter.getEvents().once("OnPageWrite", (params) => {
+    params.pageDictionaryContext.writeKey(ANNOTATION_PREFIX);
+    reffedObjects = cpyCxt.copyDirectObjectWithDeepCopy(
+      pageDictionary.queryObject(ANNOTATION_PREFIX),
+    );
+  });
+
+  cpyCxt.appendPDFPageFromPDF(pageNumber);
+
+  if (reffedObjects && reffedObjects.length > 0) {
+    cpyCxt.copyNewObjectsForDirectObject(reffedObjects);
   }
 }
 
@@ -86,6 +101,8 @@ function appendPDFPagesFromPDFWithAnnotations(
   sourcePDFPath,
   options = {},
 ) {
+  // One context for all pages: a context parses the whole source when it is
+  // opened, so opening one per page made copying quadratic in the page count.
   const cpyCxt = pdfWriter.createPDFCopyingContext(sourcePDFPath);
   try {
     const cpyCxtParser = cpyCxt.getSourceDocumentParser();
@@ -93,12 +110,12 @@ function appendPDFPagesFromPDFWithAnnotations(
     if (options.specificRanges && options.specificRanges.length) {
       for (const [start, end] of options.specificRanges) {
         for (let i = start; i <= end; ++i) {
-          appendPDFPageFromPDFWithAnnotations(pdfWriter, sourcePDFPath, i);
+          appendPageWithAnnotations(pdfWriter, cpyCxt, i);
         }
       }
     } else {
       for (let i = 0; i < cpyCxtParser.getPagesCount(); ++i) {
-        appendPDFPageFromPDFWithAnnotations(pdfWriter, sourcePDFPath, i);
+        appendPageWithAnnotations(pdfWriter, cpyCxt, i);
       }
     }
   } finally {
