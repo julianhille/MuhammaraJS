@@ -59,39 +59,40 @@ exports._insertPages = function _insertPages() {
   if (!this.insertInformation) {
     throw new Error("No insertInformation");
   }
-  const pagesForInsert = [
-    0,
-    ...Object.keys(this.metadata)
-      .filter((item) => !isNaN(item))
-      .map((item) => parseInt(item)),
-  ];
   const tmp = this.output + ".tmp.pdf";
   fs.renameSync(this.output, tmp);
 
   const pdfWriter = this.muhammara.createWriter(this.output);
-  let lastInsertedOriginal = 0;
-  pagesForInsert.forEach((pageNumber) => {
-    const toAppendPage = pageNumber - 1;
-    if (toAppendPage >= 0) {
-      const specificRanges = [[lastInsertedOriginal, toAppendPage]];
+  // Walk the written file, not this.metadata: pages from appendPage() are
+  // only in the file, and would otherwise be dropped (#1092).
+  const copyingContext = pdfWriter.createPDFCopyingContext(tmp);
+  let pageCount;
+  try {
+    pageCount = copyingContext.getSourceDocumentParser().getPagesCount();
+  } finally {
+    copyingContext.end();
+  }
+  // Copy the written pages in runs between insertion points, not one by one.
+  let copied = 0;
+  const copyUpTo = (end) => {
+    if (end > copied) {
       utils.appendPDFPagesFromPDFWithAnnotations(pdfWriter, tmp, {
-        specificRanges,
+        specificRanges: [[copied, end - 1]],
       });
     }
-    lastInsertedOriginal = pageNumber;
-
+    copied = end;
+  };
+  for (let pageNumber = 0; pageNumber <= pageCount; pageNumber++) {
     const toInserts = this.insertInformation[pageNumber];
-    if (toInserts) {
-      toInserts.forEach((info) => {
-        const specificRanges = [
-          [info.srcPageNumber - 1, info.srcPageNumber - 1],
-        ];
-        utils.appendPDFPagesFromPDFWithAnnotations(pdfWriter, info.pdfSrc, {
-          specificRanges,
-        });
+    if (!toInserts) continue;
+    copyUpTo(pageNumber);
+    toInserts.forEach((info) => {
+      utils.appendPDFPagesFromPDFWithAnnotations(pdfWriter, info.pdfSrc, {
+        specificRanges: [[info.srcPageNumber - 1, info.srcPageNumber - 1]],
       });
-    }
-  });
+    });
+  }
+  copyUpTo(pageCount);
   pdfWriter.end();
   fs.unlinkSync(tmp);
   return this;
