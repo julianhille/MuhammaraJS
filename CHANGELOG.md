@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   runner images without `unzip`. Only the repository's CI uses it; installed
   packages are unaffected.
   [#1109](https://github.com/julianhille/MuhammaraJS/issues/1109)
+- Update the dependency `linebreak` from 2.0.0 to 2.1.0. Recipe text layout
+  uses it to find line-break opportunities. `linebreak` 2.1.0 declares
+  Node.js 20.17.0 or later; on an earlier Node.js 20 release npm prints an
+  engine warning when it installs the package.
+  [#1108](https://github.com/julianhille/MuhammaraJS/pull/1108)
 
 ### Fixed
 
