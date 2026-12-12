@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Changed
+
+- Update the CI dependency `hendrikmuhs/ccache-action` from 1.2.26 to 1.2.28
+  in the native build cache action, which fixes the Windows ccache install on
+  runner images without `unzip`. Only the repository's CI uses it; installed
+  packages are unaffected.
+  [#1109](https://github.com/julianhille/MuhammaraJS/issues/1109)
+
 ## [7.4.0] - 2026-12-07
 
 ### Added
