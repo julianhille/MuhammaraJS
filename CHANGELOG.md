@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   runner images without `unzip`. Only the repository's CI uses it; installed
   packages are unaffected.
   [#1109](https://github.com/julianhille/MuhammaraJS/issues/1109)
+- Run Native CI and Wasm CI on every pull request and skip their jobs when
+  the pull request touches none of the workflow's paths, so required checks
+  report instead of waiting forever. Each workflow ends in one gate job,
+  `native-ci` and `wasm-ci`, that fails when any of its jobs failed or was
+  cancelled. Only the repository's CI changes; installed packages are
+  unaffected.
 
 ### Fixed
 

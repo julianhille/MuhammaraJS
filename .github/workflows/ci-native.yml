@@ -7,19 +7,6 @@ on:
     tags:
       - "native-v*"
   pull_request:
-    paths:
-      - ".github/workflows/ci-native.yml"
-      - "packages/native/**"
-      - "!packages/native/docs/**"
-      - "!packages/native/mkdocs.yml"
-      - "!packages/native/.readthedocs.yaml"
-      - "packages/native-core/**"
-      - "packages/native-with-source/**"
-      - "test-matrices/**"
-      - ".github/actions/setup-native-build-cache/**"
-      - ".github/scripts/**"
-      - "package.json"
-      - "package-lock.json"
   workflow_dispatch:
 
 concurrency:
@@ -33,6 +20,48 @@ env:
   NAPI_VERSION: 8
 
 jobs:
+  changes:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.filter.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Check whether the pull request touches this workflow's paths
+        id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPOSITORY: ${{ github.repository }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh api --paginate "repos/$REPOSITORY/pulls/$PULL_REQUEST/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' > changed-files.txt
+          run=$(node .github/scripts/changed-paths.mjs \
+            ".github/workflows/ci-native.yml" \
+            "packages/native/**" \
+            "!packages/native/docs/**" \
+            "!packages/native/mkdocs.yml" \
+            "!packages/native/.readthedocs.yaml" \
+            "packages/native-core/**" \
+            "packages/native-with-source/**" \
+            "test-matrices/**" \
+            ".github/actions/setup-native-build-cache/**" \
+            ".github/scripts/**" \
+            "package.json" \
+            "package-lock.json" \
+            < changed-files.txt)
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
   packed-source-fallback:
     needs: build-prebuild-glibc
     runs-on: ubuntu-22.04
@@ -99,6 +128,8 @@ jobs:
         env:
           npm_config_muhammara_binary_host_mirror: http://127.0.0.1:9
   sanitizer:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-22.04
     env:
       ASAN_OPTIONS: detect_leaks=1:halt_on_error=1:strict_string_checks=1
@@ -135,6 +166,8 @@ jobs:
           path: packages/native-with-source/fuzz/out/crashes
           if-no-files-found: ignore
   build-prebuild-glibc:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -185,6 +218,8 @@ jobs:
           if-no-files-found: error
 
   build-prebuild-riscv64:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-22.04
     container:
       image: dockcross/linux-riscv64
@@ -222,6 +257,8 @@ jobs:
           if-no-files-found: error
 
   build-prebuild-musl:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -278,6 +315,8 @@ jobs:
           if-no-files-found: error
 
   build-prebuild-desktop:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -753,3 +792,32 @@ jobs:
           gh workflow run docs.yml --ref "$DOC_TAG"
         env:
           GH_TOKEN: ${{ github.token }}
+
+  native-ci:
+    needs:
+      [
+        changes,
+        packed-source-fallback,
+        sanitizer,
+        build-prebuild-glibc,
+        build-prebuild-riscv64,
+        build-prebuild-musl,
+        build-prebuild-desktop,
+        test-electron,
+        test-node-glibc,
+        test-node-riscv64,
+        test-node-musl,
+        test-node-musl-arm64,
+        test-node-desktop,
+      ]
+    if: always()
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Fail when a job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          case " $RESULTS " in
+            *" failure "* | *" cancelled "*) exit 1 ;;
+          esac
