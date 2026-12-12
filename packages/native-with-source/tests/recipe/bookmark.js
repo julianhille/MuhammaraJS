@@ -3,6 +3,7 @@ var fs = require("node:fs");
 var path = require("node:path");
 var muhammara = require("@muhammara/native-with-source");
 var { writeOutput } = require("../helpers/testOutput");
+var { withTickingClock } = require("../helpers/tickingClock");
 
 var Recipe = muhammara.Recipe;
 
@@ -1154,38 +1155,41 @@ describe("Recipe bookmark", function () {
   });
 
   it("keeps the outline pass out of the metadata of PDF/A files", function () {
-    [Recipe.PdfA.A3B, Recipe.PdfA.A4].forEach((level) => {
-      var recipe = new Recipe(Buffer.from("new"), undefined, {
-        pdfa: {
-          level,
-          iccProfile: path.join(
-            __dirname,
-            "../TestMaterials/icc/sRGB-v2-micro.icc",
-          ),
-        },
-      });
-      var bytes = recipe
-        .createPage()
-        .text("x", 72, 72)
-        .endPage()
-        .bookmark("One", 1)
-        .endPDF((output) => output);
-      assert.deepEqual(readOutline(bytes).children, [item("One", 1)]);
-      var text = bytes.toString("latin1");
-      // one XMP packet, with the date the Info dictionary of the pass over
-      // the finished file still has, if the level has an Info dictionary
-      var xmp = [...text.matchAll(/<xmp:ModifyDate>([^<]*)</g)].map(
-        (match) => match[1],
-      );
-      assert.equal(xmp.length, 1);
-      var infos = [...text.matchAll(/\/ModDate \(D:(\d{14})/g)].map(
-        (match) => match[1],
-      );
-      assert.equal(infos.length, level === Recipe.PdfA.A4 ? 0 : 2);
-      infos.forEach((date) =>
-        assert.equal(xmp[0].replace(/\D/g, "").slice(0, 14), date),
-      );
-    });
+    // the outline pass runs a second or more after the info pass, every time
+    withTickingClock(Date.UTC(2001, 1, 3, 4, 5, 6), () =>
+      [Recipe.PdfA.A3B, Recipe.PdfA.A4].forEach((level) => {
+        var recipe = new Recipe(Buffer.from("new"), undefined, {
+          pdfa: {
+            level,
+            iccProfile: path.join(
+              __dirname,
+              "../TestMaterials/icc/sRGB-v2-micro.icc",
+            ),
+          },
+        });
+        var bytes = recipe
+          .createPage()
+          .text("x", 72, 72)
+          .endPage()
+          .bookmark("One", 1)
+          .endPDF((output) => output);
+        assert.deepEqual(readOutline(bytes).children, [item("One", 1)]);
+        var text = bytes.toString("latin1");
+        // one XMP packet, with the date the Info dictionary of the pass over
+        // the finished file still has, if the level has an Info dictionary
+        var xmp = [...text.matchAll(/<xmp:ModifyDate>([^<]*)</g)].map(
+          (match) => match[1],
+        );
+        assert.equal(xmp.length, 1);
+        var infos = [...text.matchAll(/\/ModDate \(D:(\d{14})/g)].map(
+          (match) => match[1],
+        );
+        assert.equal(infos.length, level === Recipe.PdfA.A4 ? 0 : 2);
+        infos.forEach((date) =>
+          assert.equal(xmp[0].replace(/\D/g, "").slice(0, 14), date),
+        );
+      }),
+    );
   });
 
   it("writes thousands of bookmarks", function () {

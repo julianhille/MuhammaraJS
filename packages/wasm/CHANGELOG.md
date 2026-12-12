@@ -4,6 +4,13 @@ All notable changes to `@muhammara/wasm` are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Give a Recipe with bookmarks the same modification date in its Info
+  dictionary as in its XMP packet: the bookmark pass stamped the current time,
+  which could be a second later and made PDF/A output invalid
+  [#1113](https://github.com/julianhille/MuhammaraJS/issues/1113)
+
 ## [1.4.0] - 2026-12-07
 
 ### Added

@@ -341,6 +341,8 @@ exports._writeInfo = function _writeInfo() {
     xmpDates.createDate = dateToXmp(created);
   }
   const modified = new Date();
+  // the bookmark pass stamps this date again, to match the XMP packet
+  this.modDate_ = modified;
   infoDictionary.setModDate(modified);
   xmpDates.modifyDate = dateToXmp(modified);
   infoDictionary.producer =
@@ -440,10 +442,12 @@ exports._writeBookmarks = function _writeBookmarks() {
     );
   }
   this._reopenWriter();
-  // the date the writer stamps on an edit; PDF/A-4 has no Info dictionary
-  if (this.pdfa_?.withoutInfo) {
-    this.writer.getDocumentContext().getInfoDictionary().setModDate(null);
-  }
+  // the writer stamps the current time on an edit, which can be a second later
+  // than the date of the XMP packet; PDF/A-4 has no Info dictionary
+  this.writer
+    .getDocumentContext()
+    .getInfoDictionary()
+    .setModDate(this.pdfa_?.withoutInfo ? null : this.modDate_);
   const context = this.writer.createPDFCopyingContextForModifiedFile();
   try {
     const parser = context.getSourceDocumentParser();
