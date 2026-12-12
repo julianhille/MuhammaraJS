@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createMuhammaraWasm } from "../../index.js";
 import { getRecipe, recipeFixture } from "./recipe.mjs";
 import { writeOutput } from "../testOutput.mjs";
+import { withTickingClock } from "../tickingClock.mjs";
 
 var muhammara;
 var Recipe;
@@ -1059,49 +1060,35 @@ describe("Recipe bookmark", function () {
   });
 
   it("keeps the outline pass out of the metadata of PDF/A files", function () {
-    /**
-     * Converts a YYYYMMDDHHmmss digit string to epoch seconds.
-     * @param {string} digits At least 14 digits.
-     * @returns {number} Seconds, reading the fields as UTC.
-     */
-    function toEpochSeconds(digits) {
-      var d = digits.match(/\d\d/g);
-      return (
-        Date.UTC(+digits.slice(0, 4), +d[2] - 1, +d[3], +d[4], +d[5], +d[6]) /
-        1000
-      );
-    }
     var iccProfile = readFileSync(
       new URL(
         "../../../native-with-source/tests/TestMaterials/icc/sRGB-v2-micro.icc",
         import.meta.url,
       ),
     );
-    [Recipe.PdfA.A3B, Recipe.PdfA.A4].forEach((level) => {
-      var recipe = new Recipe({ pdfa: { level, iccProfile } });
-      recipe.createPage().text("x", 72, 72).endPage().bookmark("One", 1);
-      var bytes = recipe.endPDF();
-      assert.deepEqual(readOutline(bytes).children, [item("One", 1)]);
-      var text = Buffer.from(bytes).toString("latin1");
-      // one XMP packet, with (within a few seconds, as the pass stamps its
-      // own clock read) the date the Info dictionary of the finished file
-      // has, if the level has an Info dictionary
-      var xmp = [...text.matchAll(/<xmp:ModifyDate>([^<]*)</g)].map(
-        (match) => match[1],
-      );
-      assert.equal(xmp.length, 1);
-      var infos = [...text.matchAll(/\/ModDate ?\(D:(\d{14})/g)].map(
-        (match) => match[1],
-      );
-      assert.equal(infos.length, level === Recipe.PdfA.A4 ? 0 : 2);
-      infos.forEach((date) =>
-        assert.ok(
-          Math.abs(
-            toEpochSeconds(xmp[0].replace(/\D/g, "")) - toEpochSeconds(date),
-          ) <= 5,
-        ),
-      );
-    });
+    // the outline pass runs a second or more after the info pass, every time
+    withTickingClock(Date.UTC(2001, 1, 3, 4, 5, 6), () =>
+      [Recipe.PdfA.A3B, Recipe.PdfA.A4].forEach((level) => {
+        var recipe = new Recipe({ pdfa: { level, iccProfile } });
+        recipe.createPage().text("x", 72, 72).endPage().bookmark("One", 1);
+        var bytes = recipe.endPDF();
+        assert.deepEqual(readOutline(bytes).children, [item("One", 1)]);
+        var text = Buffer.from(bytes).toString("latin1");
+        // one XMP packet, with the date the Info dictionary of the pass over
+        // the finished file still has, if the level has an Info dictionary
+        var xmp = [...text.matchAll(/<xmp:ModifyDate>([^<]*)</g)].map(
+          (match) => match[1],
+        );
+        assert.equal(xmp.length, 1);
+        var infos = [...text.matchAll(/\/ModDate ?\(D:(\d{14})/g)].map(
+          (match) => match[1],
+        );
+        assert.equal(infos.length, level === Recipe.PdfA.A4 ? 0 : 2);
+        infos.forEach((date) =>
+          assert.equal(xmp[0].replace(/\D/g, "").slice(0, 14), date),
+        );
+      }),
+    );
   });
 
   it("writes thousands of bookmarks", function () {

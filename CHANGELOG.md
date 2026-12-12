@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   packages are unaffected.
   [#1109](https://github.com/julianhille/MuhammaraJS/issues/1109)
 
+### Fixed
+
+- Give a Recipe with bookmarks the same modification date in its Info
+  dictionary as in its XMP packet: the bookmark pass stamped the current time,
+  which could be a second later and made PDF/A output invalid
+  [#1113](https://github.com/julianhille/MuhammaraJS/issues/1113)
+
 ## [7.4.0] - 2026-12-07
 
 ### Added
