@@ -271,10 +271,12 @@ export function createInfoMethods({
       } finally {
         context.end();
       }
-      // the date the writer stamps on an edit; PDF/A-4 has no Info dictionary
-      if (this._pdfa?.withoutInfo) {
-        writer.getDocumentContext().getInfoDictionary().setModDate(null);
-      }
+      // the writer stamps the current time on an edit, which can be a second
+      // later than the date of the XMP packet; PDF/A-4 has no Info dictionary
+      writer
+        .getDocumentContext()
+        .getInfoDictionary()
+        .setModDate(this._pdfa?.withoutInfo ? null : this._modDate);
       return writer.end();
     },
 
@@ -294,6 +296,8 @@ export function createInfoMethods({
         ? this.writer.getDocumentContext().getInfoDictionary()
         : null;
       var now = new Date();
+      // the bookmark pass stamps this date again, to match the XMP packet
+      this._modDate = now;
       if (this.options.xmp || this._pdfa) this._writeXmp(now);
       if (this._pdfa) {
         this._setCatalogReference(
