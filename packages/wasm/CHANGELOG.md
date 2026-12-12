@@ -6,6 +6,13 @@ All notable changes to `@muhammara/wasm` are documented in this file.
 
 ### Fixed
 
+- Place `annot()`, `comment()` and `link()` annotations and `bookmark()`
+  positions correctly on pages whose `/Rotate` is negative or 360 or more
+  (-90, -180, -270, 450): they were placed as if the page were unrotated.
+  Recipe now reads such a rotation as its equivalent from 0 to 270, so
+  `pageInfo().rotate` reports 270 for a `/Rotate` of -90; `rotate()` still
+  writes the value it is given
+  [#1082](https://github.com/julianhille/MuhammaraJS/issues/1082)
 - Give a Recipe with bookmarks the same modification date in its Info
   dictionary as in its XMP packet: the bookmark pass stamped the current time,
   which could be a second later and made PDF/A output invalid

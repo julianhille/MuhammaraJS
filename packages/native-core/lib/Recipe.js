@@ -267,7 +267,9 @@ class Recipe {
       for (var i = 0; i < pages; i++) {
         const info = pdfReader.parsePage(i);
         const dimensions = info.getMediaBox();
-        const rotate = info.getRotate();
+        // /Rotate may be negative or above 360 (-90, 450); the rotation
+        // branches only know 0, 90, 180 and 270.
+        const rotate = ((info.getRotate() % 360) + 360) % 360;
 
         let layout, width, height, pageSize;
         let side1 = Math.abs(dimensions[2] - dimensions[0]);

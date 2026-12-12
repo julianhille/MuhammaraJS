@@ -691,7 +691,7 @@ exports.rotate = function rotate(rotation) {
   }
   checkRotation(this.page, rotation);
   this.page.rotate = rotation;
-  this.metadata[this.pageNumber].rotate = rotation;
+  this.metadata[this.pageNumber].rotate = ((rotation % 360) + 360) % 360;
   return this;
 };
 
