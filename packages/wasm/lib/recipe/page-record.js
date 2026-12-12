@@ -15,7 +15,9 @@ export function pageRecord(pageNumber, mediaBox, rotate = 0) {
   return {
     pageNumber,
     mediaBox: mediaBox.slice(),
-    rotate,
+    // /Rotate may be negative or above 360 (-90, 450); the rotation
+    // branches only know 0, 90, 180 and 270.
+    rotate: ((rotate % 360) + 360) % 360,
     width,
     height,
     layout: width > height ? PageLayout.LANDSCAPE : PageLayout.PORTRAIT,

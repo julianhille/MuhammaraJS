@@ -360,7 +360,7 @@ export function createRecipeFactory({
       call("_muhammara_wasm_recipe_set_page_rotation", this._recipe, rotation);
       var page = this._pages[this._pages.length - 1];
       if (page) {
-        page.rotate = rotation;
+        page.rotate = ((rotation % 360) + 360) % 360;
       }
       return this;
     }

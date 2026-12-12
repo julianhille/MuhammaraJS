@@ -1555,6 +1555,52 @@ describe("Recipe annotation parity", function () {
     }
   });
 
+  it("anchors annot() on pages with an un-normalised /Rotate", async function () {
+    // -90, 450, -270 and -180 turn the page like 270, 90, 90 and 180, and
+    // used to fall back to the unrotated branch (#1082).
+    async function annotRect(rotation) {
+      if (reader) reader.end();
+      reader = undefined;
+      var source = await writeSource("rotate-" + rotation + ".pdf", (recipe) =>
+        recipe
+          .createPage(300, 400)
+          .setPageBox(muhammara.ePDFPageBoxMediaBox, 10, 20, 310, 420)
+          .rotate(rotation)
+          .endPage(),
+      );
+      var recipe = new muhammara.Recipe(source, output);
+      var rotate = recipe.pageInfo(1).rotate;
+      var annotations = await finish(
+        recipe.editPage(1).annot(50, 60, muhammara.Recipe.AnnotSubtype.SQUARE, {
+          width: 30,
+          height: 40,
+        }),
+      );
+      return { rotate, rect: numbers(annotations[0].dictionary.Rect) };
+    }
+    for (var [raw, normalised] of [
+      [-90, 270],
+      [450, 90],
+      [-270, 90],
+      [-180, 180],
+    ]) {
+      var expected = await annotRect(normalised);
+      assert.deepEqual(await annotRect(raw), expected, `/Rotate ${raw}`);
+      assert.equal(expected.rotate, normalised);
+    }
+  });
+
+  it("keeps rotate() page metadata within 0 to 270", async function () {
+    var recipe = new muhammara.Recipe("new", output);
+    recipe.createPage(300, 400).rotate(-90);
+    assert.equal(recipe.pageInfo(1).rotate, 270);
+    recipe.rotate(450);
+    assert.equal(recipe.pageInfo(1).rotate, 90);
+    await new Promise(function (resolve) {
+      recipe.endPage().endPDF(resolve);
+    });
+  });
+
   it("anchors comment() with and without a size on a rotated page", async function () {
     var source = await writeSource("rotated-comment.pdf", function (recipe) {
       return recipe
